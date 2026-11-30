@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriQR PUCE — Acceso a la Plataforma</title>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="login-page">
+    <main class="login-shell">
+        <section class="login-brand-side">
+            <div>
+                <p style="font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85;">PUCE Sede Ibarra • IHC Taller 2</p>
+                <h1>Veri<span class="accent-gold">QR</span> Delivery</h1>
+                <p style="opacity: 0.92;">Plataforma web de verificación de identidad de repartidores mediante código QR opaco en casco y contraste visual.</p>
+
+                <ul class="feature-list">
+                    <li>✔ Token QR aleatorio sin datos personales (HU-05 / HU-25)</li>
+                    <li>✔ Contraste cruzado Pedido ↔ Repartidor ↔ Placa (HU-15 / HU-16)</li>
+                    <li>✔ Suspensión y revocación con efecto inmediato (HU-04 / HU-07)</li>
+                    <li>✔ Experiencia móvil sin instalar app (HU-11 / HU-24)</li>
+                </ul>
+            </div>
+
+            <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.2); font-size: 0.82rem; opacity: 0.85;">
+                <strong>Equipo:</strong> Brandon Reyes, Jhayr Jácome, Joel Tapia, Israel Pabón
+            </div>
+        </section>
+
+        <section class="login-form-side">
+            <h2 style="color: var(--puce-vino); margin-bottom: 0.25rem;">Iniciar Sesión (HU-23)</h2>
+            <p class="text-muted mb-2">Ingresa con tus credenciales de Administrador o Soporte.</p>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Correo institucional</label>
+                    <input type="email" id="email" class="form-control" placeholder="admin@puce.edu.ec" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                </div>
+                <p id="loginError" class="hidden" style="color: var(--err-border); font-size: 0.86rem; font-weight: 600; margin-bottom: 0.75rem;"></p>
+                <button type="submit" class="btn btn-primary btn-block">Ingresar al Panel</button>
+            </form>
+
+            <div class="quick-creds">
+                <strong>Accesos rápidos para demostración:</strong>
+                <div class="quick-creds-btns">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="fillLogin('admin@puce.edu.ec', 'admin123')">Admin (Completo)</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="fillLogin('soporte@puce.edu.ec', 'soporte123')">Soporte (Alertas)</button>
+                </div>
+            </div>
+
+            <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color); text-align: center;">
+                <p class="text-muted mb-1">¿Deseas probar la experiencia del cliente en celular (sin cuenta)?</p>
+                <a href="cliente.html?pedido=PED-2026-01" class="btn btn-gold btn-block">Abrir Vista Cliente (#PED-2026-01)</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/store.js"></script>
+    <script>
+        function fillLogin(email, pass) {
+            document.getElementById('email').value = email;
+            document.getElementById('password').value = pass;
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+            const session = VeriQRStore.login(email, pass);
+            if (!session) {
+                const err = document.getElementById('loginError');
+                err.textContent = 'Credenciales incorrectas. Usa los botones de demostración abajo.';
+                err.classList.remove('hidden');
+                return;
+            }
+            window.location.href = 'admin.html';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriQR — Verifica tu Repartidor</title>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Librería de escaneo QR por cámara desde el navegador móvil (HU-13) -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body class="client-body">
+    <header class="client-topbar">
+        <div class="client-brand">🛡️ Veri<span>QR</span></div>
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+            <select id="selectorPedidoDemo" class="form-control" style="padding:0.35rem 0.5rem; font-size:0.8rem; width:auto;" onchange="cambiarPedidoDemo(this.value)"></select>
+            <a href="admin.html" class="btn btn-outline btn-sm">Panel Admin</a>
+        </div>
+    </header>
+
+    <main class="mobile-container">
+        <!-- ESTADO DEL PEDIDO Y DATOS MÍNIMOS ESPERADOS (HU-11 / HU-25) -->
+        <section class="driver-preview-card" id="previewCard">
+            <div class="flex-between mb-1">
+                <span class="badge badge-info" id="cliPedidoId">Pedido #...</span>
+                <span class="badge" id="cliPedidoEstado">...</span>
+            </div>
+            <p class="text-muted" id="cliDestino" style="text-align:left; font-size:0.82rem;"></p>
+
+            <hr style="border:none; border-top:1px solid var(--border-color); margin:0.85rem 0;">
+
+            <p style="font-size:0.85rem; font-weight:700; color:var(--text-secondary);">Repartidor asignado a tu entrega:</p>
+            <img id="cliDriverFoto" class="driver-photo-lg" src="" alt="Foto del repartidor esperado">
+            <h2 id="cliDriverNombre" style="font-size:1.35rem; color:var(--text-main);"></h2>
+            <p id="cliVehiculoInfo" class="text-muted" style="font-weight:600;"></p>
+            <div id="cliPlaca" class="plate-pill mt-1" style="font-size:1.05rem;"></div>
+            <p class="text-muted mt-1" style="font-size:0.75rem;">Por privacidad (HU-25), solo mostramos nombre de pila, foto y placa.</p>
+        </section>
+
+        <!-- ZONA DE ESCANEO QR Y RESPALDO MANUAL (HU-13 / HU-14) -->
+        <section class="card" id="scannerCard">
+            <button type="button" id="btnIniciarCamara" class="btn btn-primary btn-block" onclick="iniciarCamaraQR()">
+                📷 ESCANEAR QR DEL CASCO
+            </button>
+            <button type="button" id="btnDetenerCamara" class="btn btn-outline btn-block hidden mt-1" onclick="detenerCamaraQR()">
+                Detener cámara
+            </button>
+
+            <div id="cameraErrorBox" class="hidden mt-1" style="background:var(--warn-bg); color:var(--warn-text); padding:0.75rem; border-radius:6px; font-size:0.84rem;"></div>
+            <div id="qr-reader" class="hidden"></div>
+
+            <!-- Ingreso manual de respaldo (HU-14) -->
+            <div style="margin-top: 1.15rem; padding-top: 1rem; border-top: 1px dashed var(--border-strong);">
+                <label for="inputCodigoManual" style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:0.4rem;">
+                    ¿Sin cámara o QR rayado? Código corto de respaldo (HU-14):
+                </label>
+                <div style="display:flex; gap:0.5rem;">
+                    <input type="text" id="inputCodigoManual" class="form-control" placeholder="Ej. 4821 o VQR-...">
+                    <button type="button" class="btn btn-gold" onclick="validarManual()">Validar</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESULTADO DE VERIFICACIÓN VERDE / ROJO / AMARILLO (HU-15, HU-16, HU-17, HU-18) -->
+        <section id="resultSection" class="hidden"></section>
+
+        <!-- SIMULADOR PARA DEMOSTRACIÓN EN CLASE -->
+        <details class="demo-helper" open>
+            <summary>🧪 Simulador de Escaneo Rápido (Para Demostración en Clase)</summary>
+            <p class="mt-1" style="font-size:0.8rem; color:#78350F;">Usa estos botones si presentas desde laptop sin cámara para probar todos los casos de la rúbrica al instante:</p>
+            <div class="demo-btns" id="demoButtons"></div>
+        </details>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="js/store.js"></script>
+    <script src="js/cliente.js"></script>
+</body>
+</html>

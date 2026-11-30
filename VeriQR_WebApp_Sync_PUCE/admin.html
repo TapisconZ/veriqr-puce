@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriQR Admin — Gestión de Repartidores y QR</title>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Librería ligera para generar códigos QR reales escaneables -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- BARRA LATERAL -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Veri<span>QR</span> Admin</h2>
+                <p style="font-size: 0.78rem; opacity: 0.85;">Control de Identidad Delivery</p>
+            </div>
+            <nav class="sidebar-nav" id="sidebarNav">
+                <button class="nav-item active" data-tab="repartidores">👤 Repartidores (HU-01/04)</button>
+                <button class="nav-item" data-tab="vehiculos">🏍️ Vehículos (HU-02)</button>
+                <button class="nav-item" data-tab="pedidos">📦 Pedidos y Enlaces (HU-09/10)</button>
+                <button class="nav-item" data-tab="incidentes">
+                    <span>🚨 Incidentes (HU-19)</span>
+                    <span class="nav-badge hidden" id="badgeIncidentes">0</span>
+                </button>
+                <button class="nav-item" data-tab="auditoria">📊 Auditoría (HU-21/22)</button>
+            </nav>
+            <div class="sidebar-footer">
+                <div id="sessionUser" style="font-weight: 700; margin-bottom: 0.25rem;"></div>
+                <div id="sessionRole" style="font-size: 0.78rem; color: var(--puce-dorado); margin-bottom: 0.75rem;"></div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button class="btn btn-outline btn-sm" style="flex:1;" onclick="resetDemo()">Reiniciar Demo</button>
+                    <button class="btn btn-danger btn-sm" onclick="cerrarSesion()">Salir</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL -->
+        <div class="admin-main">
+            <header class="topbar">
+                <div class="breadcrumbs" id="breadcrumbs">Inicio &gt; <strong>Repartidores</strong></div>
+                <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                    <a href="cliente.html?pedido=PED-2026-01" target="_blank" class="btn btn-gold btn-sm">📱 Abrir Vista Cliente (Nueva Pestaña)</a>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <!-- KPIs -->
+                <section class="kpi-grid" id="kpiGrid"></section>
+
+                <!-- TAB 1: REPARTIDORES (HU-01, HU-04, HU-05, HU-06, HU-07) -->
+                <section id="tab-repartidores" class="tab-panel">
+                    <div class="card mb-2" id="formRepartidorCard">
+                        <div class="flex-between mb-1">
+                            <h3>Registrar Nuevo Repartidor (HU-01)</h3>
+                            <span class="text-muted">Cédula única y foto facial obligatoria</span>
+                        </div>
+                        <form id="formRepartidor">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="repNombre">Nombre completo *</label>
+                                    <input type="text" id="repNombre" class="form-control" placeholder="Ej. Mateo Cevallos" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="repCedula">Cédula (10 dígitos) *</label>
+                                    <input type="text" id="repCedula" class="form-control" maxlength="10" pattern="\d{10}" placeholder="1004567890" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="repTelefono">Teléfono *</label>
+                                    <input type="tel" id="repTelefono" class="form-control" placeholder="0991234567" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="repFoto">Fotografía del rostro *</label>
+                                    <input type="file" id="repFoto" class="form-control" accept="image/*">
+                                </div>
+                            </div>
+                            <div class="flex-between">
+                                <label style="font-size: 0.84rem; display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                    <input type="checkbox" id="usarAvatarDemo" checked>
+                                    Usar foto de rostro generada automáticamente si no subo archivo (rápido para demo)
+                                </label>
+                                <button type="submit" class="btn btn-primary">+ Registrar y Generar QR Único</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="mb-1">Flota de Repartidores y Control de Estados (HU-04)</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Repartidor</th>
+                                        <th>Cédula / Teléfono</th>
+                                        <th>Vehículo Activo</th>
+                                        <th>Token QR / Código</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaRepartidores"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: VEHÍCULOS (HU-02) -->
+                <section id="tab-vehiculos" class="tab-panel hidden">
+                    <div class="card mb-2">
+                        <h3 class="mb-1">Asociar Vehículo a Repartidor (HU-02)</h3>
+                        <form id="formVehiculo">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="vehRepartidor">Repartidor *</label>
+                                    <select id="vehRepartidor" class="form-control" required></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vehTipo">Tipo *</label>
+                                    <select id="vehTipo" class="form-control">
+                                        <option value="Moto">Moto</option>
+                                        <option value="Automóvil">Automóvil</option>
+                                        <option value="Bicicleta Eléctrica">Bicicleta Eléctrica</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vehMarca">Marca / Modelo *</label>
+                                    <input type="text" id="vehMarca" class="form-control" placeholder="Ej. Suzuki GN125" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vehColor">Color *</label>
+                                    <input type="text" id="vehColor" class="form-control" placeholder="Ej. Azul" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vehPlaca">Placa (Formato Ecuador) *</label>
+                                    <input type="text" id="vehPlaca" class="form-control" placeholder="Ej. IBC-7741" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">+ Registrar Vehículo Activo</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="mb-1">Vehículos Registrados</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Placa</th>
+                                        <th>Vehículo</th>
+                                        <th>Repartidor</th>
+                                        <th>Estado</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaVehiculos"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: PEDIDOS Y ASIGNACIÓN (HU-09, HU-10) -->
+                <section id="tab-pedidos" class="tab-panel hidden">
+                    <div class="card mb-2">
+                        <div class="flex-between mb-1">
+                            <h3>Asignar Repartidor a Nuevo Pedido (HU-09)</h3>
+                            <span class="text-muted">Solo permite repartidores ACTIVOS con vehículo</span>
+                        </div>
+                        <form id="formPedido">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="pedCliente">Nombre del Cliente *</label>
+                                    <input type="text" id="pedCliente" class="form-control" placeholder="Ej. Lucía Torres" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="pedDireccion">Dirección de entrega *</label>
+                                    <input type="text" id="pedDireccion" class="form-control" placeholder="Ej. Av. Atahualpa, Ibarra" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="pedRepartidor">Repartidor Asignado *</label>
+                                    <select id="pedRepartidor" class="form-control" required></select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">+ Crear Pedido y Generar Enlace Cliente</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="mb-1">Pedidos Activos e Historial (Reasignación HU-10)</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Pedido</th>
+                                        <th>Cliente / Dirección</th>
+                                        <th>Repartidor / Placa</th>
+                                        <th>Estado</th>
+                                        <th>Enlace Cliente / Reasignar</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaPedidos"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: INCIDENTES SOPORTE (HU-18, HU-19) -->
+                <section id="tab-incidentes" class="tab-panel hidden">
+                    <div class="card">
+                        <div class="flex-between mb-1">
+                            <h3>Centro de Alertas e Incidentes (HU-19)</h3>
+                            <span class="text-muted">Recibe reportes en tiempo real desde la vista del cliente</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID / Fecha</th>
+                                        <th>Pedido</th>
+                                        <th>Repartidor</th>
+                                        <th>Motivo y Comentario</th>
+                                        <th>Estado</th>
+                                        <th>Acción Soporte</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaIncidentes"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 5: AUDITORÍA Y REPORTES (HU-21, HU-22) -->
+                <section id="tab-auditoria" class="tab-panel hidden">
+                    <div class="card">
+                        <div class="flex-between mb-2">
+                            <div>
+                                <h3>Historial de Verificaciones y Cumplimiento (HU-21 / HU-22)</h3>
+                                <p class="text-muted">Registro auditable de cada lectura QR y confirmación de entrega</p>
+                            </div>
+                            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                                <select id="filtroResultado" class="form-control" style="width:auto;" onchange="renderAll()">
+                                    <option value="TODOS">Todos los resultados</option>
+                                    <option value="VERIFICADO">Verificado (Verde)</option>
+                                    <option value="ENTREGADO">Entregado</option>
+                                    <option value="NO_COINCIDE">No coincide (Alerta)</option>
+                                    <option value="REPARTIDOR_SUSPENDIDO">Repartidor suspendido</option>
+                                    <option value="QR_REVOCADO">QR revocado</option>
+                                </select>
+                                <button class="btn btn-outline btn-sm" onclick="exportarCSV()">⬇ Exportar Excel (CSV)</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Fecha y Hora</th>
+                                        <th>Pedido</th>
+                                        <th>Repartidor</th>
+                                        <th>Método</th>
+                                        <th>Resultado</th>
+                                        <th>Detalle / Ubicación</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaAuditoria"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL QR ADHESIVO / REVOCACIÓN (HU-05, HU-06, HU-07) -->
+    <div class="modal-overlay" id="modalQR">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Adhesivo QR para Casco (HU-05 / HU-06)</h3>
+                <button class="close-btn" onclick="cerrarModalQR()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="qr-sticker-card" id="printableSticker">
+                    <div style="font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; color: var(--puce-vino); margin-bottom: 0.65rem;">
+                        VERIQR • IDENTIDAD VERIFICADA EN CASCO
+                    </div>
+                    <div class="qr-sticker-top">
+                        <img id="qrModalFoto" class="avatar-sm" src="" alt="Foto repartidor">
+                        <div>
+                            <div id="qrModalNombre" style="font-weight: 800; font-size: 1.05rem;"></div>
+                            <div id="qrModalPlaca" class="plate-pill mt-1"></div>
+                        </div>
+                    </div>
+                    <div class="qr-canvas-box" id="qrCanvasContainer"></div>
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Token Opaco (Sin datos personales):</div>
+                    <div id="qrModalToken" class="token-code"></div>
+                    <div style="margin-top: 0.65rem; font-size: 0.85rem;">
+                        Código corto de respaldo (HU-14): <strong id="qrModalCorto" style="font-size: 1.05rem;"></strong>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+                    <button class="btn btn-primary" onclick="descargarPNG()">⬇ Descargar QR (PNG)</button>
+                    <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir Adhesivo / PDF</button>
+                </div>
+
+                <div style="border-top: 1px dashed var(--border-strong); padding-top: 1rem;">
+                    <h4 style="color: var(--err-border); margin-bottom: 0.5rem;">Revocar y Reemitir QR (HU-07)</h4>
+                    <p class="text-muted mb-1">En caso de robo, pérdida del casco o clonación, invalida este QR inmediatamente.</p>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="motivoRevocar" class="form-control" placeholder="Motivo (ej. Robo de casco)">
+                        <button class="btn btn-danger" onclick="revocarQRActual()">Revocar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="js/store.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
